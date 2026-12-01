@@ -76,6 +76,9 @@
 </main>
 <script>
 "use strict";
+// МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
+// свежая страница выглядела «старым содержимым», live: False (прод 26.11).
+var VERSION = '568cc0c7d058';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
