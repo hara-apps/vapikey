@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Ключ Variational</title>
+<title data-t="title">Ключ Variational</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <!--
   miniapp_vapi — ВВОД КЛЮЧА API VARIATIONAL. Поле ТОЛЬКО НА ЗАПИСЬ.
@@ -44,9 +44,9 @@
 </head>
 <body>
 <main>
-  <h1>Variational: прокси и ключ</h1>
+  <h1 data-t="h1">Variational: прокси и ключ</h1>
   <div class="card warn" id="warning">
-    <p>Ключ API даёт модулю право торговать на вашем счёте Variational: открывать и
+    <p data-t="warn">Ключ API даёт модулю право торговать на вашем счёте Variational: открывать и
     закрывать позиции. Выводить средства через API сейчас нельзя, но площадка может
     добавить такую возможность без предупреждения. Поэтому используйте отдельный кошелёк
     только под этот модуль и держите на нём столько, сколько готовы потерять. Торговля
@@ -55,30 +55,30 @@
     и больше нигде не показывается.</p>
   </div>
   <div class="card">
-    <label for="proxy">1. Прокси — сначала он: ключ проверяется уже через него</label>
+    <label for="proxy" data-t="proxy.label">1. Прокси — сначала он: ключ проверяется уже через него</label>
     <input id="proxy" type="password" autocomplete="off" autocapitalize="off"
            autocorrect="off" spellcheck="false" inputmode="url" maxlength="300"
-           placeholder="http://логин:пароль@хост:порт">
-    <p class="dim">Только HTTP-прокси: SOCKS модуль не применяет. Страна выхода проверяется по
+           placeholder="http://логин:пароль@хост:порт" data-t-ph="proxy.ph">
+    <p class="dim" data-t="proxy.hint">Только HTTP-прокси: SOCKS модуль не применяет. Страна выхода проверяется по
     правилам Variational, один выходной IP — один человек.</p>
-    <button id="sendProxy">Проверить и привязать</button>
+    <button id="sendProxy" data-t="proxy.btn">Проверить и привязать</button>
   </div>
-  <div class="card" id="pstate"><span class="dim">Прокси проверяется до сохранения: при
+  <div class="card" id="pstate"><span class="dim" data-t="proxy.idle">Прокси проверяется до сохранения: при
   ошибке он не сохраняется. Видно будет только хост и порт.</span></div>
   <div class="card">
-    <label for="seed">2. Приватный ключ (seed): 0x и 64 знака</label>
+    <label for="seed" data-t="key.label">2. Приватный ключ (seed): 0x и 64 знака</label>
     <input id="seed" type="password" autocomplete="off" autocapitalize="off"
            autocorrect="off" spellcheck="false" inputmode="text" maxlength="80">
-    <button id="send">Проверить и сохранить</button>
+    <button id="send" data-t="key.btn">Проверить и сохранить</button>
   </div>
-  <div class="card" id="state"><span class="dim">Ключ проверяется на площадке до
+  <div class="card" id="state"><span class="dim" data-t="key.idle">Ключ проверяется на площадке до
   сохранения: при ошибке он не сохраняется.</span></div>
 </main>
 <script>
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = '0c81496a1bc1';
+var VERSION = 'e19d2c92a6d6';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -86,6 +86,96 @@ function qp(name) {
   try { return new URLSearchParams(location.search).get(name) || ''; }
   catch (e) { return ''; }
 }
+
+/* ЯЗЫК (Ren 01.12): из ссылки бота (`lang=en`), иначе русский. Все тексты — словарём
+   ключ → [ru, en], как T(key, lang) в боте, без веток по языку в коде. Русские значения —
+   ровно прежний текст страницы. Ответы приёмника и signer'а — кодом (rule + args.kind):
+   на русском показывается их detail, как раньше; на английском — текст из словаря. */
+var LANG = qp('lang') === 'en' ? 'en' : 'ru';
+var L = {
+  'title': ['Ключ Variational', 'Variational key'],
+  'h1': ['Variational: прокси и ключ', 'Variational: proxy and key'],
+  'warn': ['Ключ API даёт модулю право торговать на вашем счёте Variational: открывать и закрывать позиции. Выводить средства через API сейчас нельзя, но площадка может добавить такую возможность без предупреждения. Поэтому используйте отдельный кошелёк только под этот модуль и держите на нём столько, сколько готовы потерять. Торговля идёт с плечом, возможны убытки вплоть до ликвидации. Вводите приватный ключ (seed), а не публичный — по виду их не отличить. После ввода ключ хранится в зашифрованном виде и больше нигде не показывается.',
+           'The API key lets the module trade on your Variational account: open and close positions. Withdrawals through the API are not possible now, but the venue may add them without notice. So use a separate wallet just for this module and keep on it only what you are ready to lose. Trading uses leverage, losses up to liquidation are possible. Enter the private key (seed), not the public one: they look the same. After you enter it, the key is stored encrypted and is never shown again.'],
+  'proxy.label': ['1. Прокси — сначала он: ключ проверяется уже через него', '1. Proxy first: the key is checked through it'],
+  'proxy.ph': ['http://логин:пароль@хост:порт', 'http://login:password@host:port'],
+  'proxy.hint': ['Только HTTP-прокси: SOCKS модуль не применяет. Страна выхода проверяется по правилам Variational, один выходной IP — один человек.',
+                 'HTTP proxies only: the module does not use SOCKS. The exit country is checked against Variational rules, one exit IP per person.'],
+  'proxy.btn': ['Проверить и привязать', 'Check and bind'],
+  'proxy.idle': ['Прокси проверяется до сохранения: при ошибке он не сохраняется. Видно будет только хост и порт.',
+                 'The proxy is checked before saving: on error it is not saved. Only host and port will be shown.'],
+  'key.label': ['2. Приватный ключ (seed): 0x и 64 знака', '2. Private key (seed): 0x and 64 characters'],
+  'key.btn': ['Проверить и сохранить', 'Check and save'],
+  'key.idle': ['Ключ проверяется на площадке до\nсохранения: при ошибке он не сохраняется.',
+               'The key is checked on the venue before saving: on error it is not saved.'],
+  'off.api': ['Страница открыта без адреса бота. Откройте её из бота.', 'The page was opened without the bot address. Open it from the bot.'],
+  'off.intake': ['Страница открыта без адреса приёмника. Откройте её из бота.', 'The page was opened without the intake address. Open it from the bot.'],
+  'off.tg': ['Страница открыта не из Telegram. Откройте её из бота.', 'The page was opened outside Telegram. Open it from the bot.'],
+  'ticket.off': ['Ввод ключей не настроен на этом сервере.', 'Key input is not set up on this server.'],
+  'ticket.http': ['Пропуск не выдан (HTTP {status}).', 'Pass not issued (HTTP {status}).'],
+  'key.bad': ['Это не ключ: нужен 0x и 64 шестнадцатеричных знака.', 'This is not a key: 0x and 64 hex characters are needed.'],
+  'key.checking': ['Проверяю ключ на площадке…', 'Checking the key on the venue…'],
+  'key.ok': ['Ключ принят площадкой ({env}).\nОтпечаток: {fp}\nПубличный ключ: …{tail}\nEquity: {equity}\nСвободно (cross.available): {available}\n\nКлюч сохранён в зашифрованном виде и больше не показывается.',
+             'Key accepted by the venue ({env}).\nFingerprint: {fp}\nPublic key: …{tail}\nEquity: {equity}\nAvailable (cross.available): {available}\n\nThe key is stored encrypted and will not be shown again.'],
+  'key.http': ['Ключ не сохранён (HTTP {status}).', 'Key not saved (HTTP {status}).'],
+  'net.proxy': ['Сервер не дал ответа: проверка прокси не уложилась. Чаще всего это значит, что прокси не отвечает с нашего сервера — проверьте у провайдера, не ограничен ли доступ по IP, и попробуйте ещё раз. Прокси не сохранён.',
+                'The server did not answer: the proxy check ran out of time. Usually this means the proxy does not answer from our server. Check with your provider whether access is limited by IP and try again. The proxy was not saved.'],
+  'net.key': ['Сервер не дал ответа: связь оборвалась. Ключ не сохранён — попробуйте ещё раз через минуту.',
+              'The server did not answer: the connection dropped. The key was not saved, try again in a minute.'],
+  'proxy.socks': ['Это SOCKS-прокси, а нужен HTTP: http://логин:пароль@хост:порт. SOCKS модуль не применяет.',
+                  'This is a SOCKS proxy, but HTTP is needed: http://login:password@host:port. The module does not use SOCKS.'],
+  'proxy.bad': ['Это не адрес прокси: нужен http://логин:пароль@хост:порт.', 'This is not a proxy address: http://login:password@host:port is needed.'],
+  'proxy.checking': ['Проверяю выход прокси…', 'Checking the proxy exit…'],
+  'proxy.ok': ['Прокси привязан: {proxy}\nВыход: {country} {ip}\n\nТеперь ключ.', 'Proxy bound: {proxy}\nExit: {country} {ip}\n\nNow the key.'],
+  'proxy.http': ['Прокси не сохранён (HTTP {status}).', 'Proxy not saved (HTTP {status}).'],
+  /* Отказы приёмника и signer'а по коду (на русском показывается их detail). */
+  'err.proxy_down': ['Прокси не отвечает — проверьте его у провайдера или привяжите новый', 'The proxy is not responding: check it with your provider or bind a new one'],
+  'err.proxy_down.server': ['Прокси не отвечает с нашего сервера ({server_ip}): проверьте, не ограничен ли доступ по IP у провайдера', 'The proxy does not answer from our server ({server_ip}): check whether your provider limits access by IP'],
+  'err.proxy.none': ['Без прокси отправка запрещена', 'Sending without a proxy is not allowed'],
+  'err.proxy.type': ['Прокси — строка URL', 'The proxy must be a URL'],
+  'err.proxy.scheme': ['Схема {scheme}: нужен http://', 'Scheme {scheme}: http:// is needed'],
+  'err.proxy.format': ['Нужен http://[логин:пароль@]хост:порт', 'http://[login:password@]host:port is needed'],
+  'err.proxy.unbound': ['Прокси не привязан', 'No proxy is bound'],
+  'err.exit_unknown': ['Выход прокси не определён: без страны не пускаем', 'The proxy exit could not be determined: without a country it is not allowed'],
+  'err.geo.country': ['Выход {country} ({name}) в списке Restricted Persons Variational от {date}', 'Exit {country} ({name}) is on the Variational Restricted Persons list as of {date}'],
+  'err.geo.region_unknown': ['Выход {country}, регион не определён: отказ', 'Exit {country}, region unknown: some regions are restricted by the venue, so it is refused'],
+  'err.geo.region': ['Выход {country}/{region} в списке Restricted Persons Variational от {date}', 'Exit {country}/{region} is on the Variational Restricted Persons list as of {date}'],
+  'err.exit_shared': ['Выход {ip} уже у другого человека', 'Exit {ip} is already used by another person: one exit IP per person, otherwise the venue links the accounts'],
+  'err.key_format.hex': ['Ключ не hex', 'The key is not hex'],
+  'err.key_format.len': ['Ключ {bytes} байт, нужно 32', 'The key is {bytes} bytes, 32 are needed'],
+  'err.key_format': ['Ключ — строка hex', 'The key must be a hex string'],
+  'err.key': ['Ключ Variational не введён', 'No Variational key entered'],
+  'err.same_key': ['Этот ключ уже введён', 'This key is already entered'],
+  'err.unknown_key': ['Площадка не знает такой ключ', 'The venue does not know this key: make sure it is the PRIVATE key (seed) from testnet, not the public one'],
+  'err.read_only': ['Ключ только для чтения', 'The key is read only: it has no trade permission on the venue'],
+  'err.venue.key_check': ['Проверка ключа: HTTP {http} {code}', 'Key check: HTTP {http} {code}'],
+  'err.venue.scope_check': ['Проверка права trade: HTTP {http} {code}', 'Trade permission check: HTTP {http} {code}'],
+  'err.ticket': ['Пропуск недействителен: откройте страницу из бота заново', 'The pass is invalid: open the page from the bot again'],
+  'err.rate_limited.login': ['Слишком много попыток, подождите 10 минут', 'Too many attempts: wait 10 minutes'],
+  'err.body': ['Неверное тело запроса', 'Bad request body'],
+  'err.signer': ['Сервис ключей недоступен', 'The key service is unavailable'],
+  'err.timeout.key': ['Проверка не уложилась в срок, ключ не сохранён — попробуйте ещё раз', 'The check ran out of time, the key was not saved: try again'],
+  'err.unknown': ['Отказ: {code}', 'Refused: {code}']
+};
+function T(k, a) {
+  var v = L[k];
+  if (!v) throw new Error('i18n: no key ' + k);
+  var s = v[LANG === 'en' ? 1 : 0];
+  return a ? s.replace(/\{(\w+)\}/g, function (m, n) { return a[n] != null ? String(a[n]) : m; }) : s;
+}
+/* Отказ приёмника/signer'а: на русском — его detail (как раньше), на английском — по коду. */
+function errText(j, fallback) {
+  if (LANG === 'ru') return (j && j.detail) || fallback;
+  if (!j || !j.rule) return j && j.detail && !/[А-Яа-яЁё]/.test(j.detail) ? j.detail : fallback;   /* русский текст без кода — не на английский экран */
+  var a = j.args || {}, k = 'err.' + j.rule + (a.kind ? '.' + a.kind : '');
+  return L[k] ? T(k, a) : L['err.' + j.rule] ? T('err.' + j.rule, a) : T('err.unknown', { code: j.rule });
+}
+function applyT() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll('[data-t]').forEach(function (e) { e.textContent = T(e.dataset.t); });
+  document.querySelectorAll('[data-t-ph]').forEach(function (e) { e.placeholder = T(e.dataset.tPh); });
+}
+applyT();
 
 /* АДРЕС WORKER'А: из ссылки бота (стенд и прод — разные), иначе вшитый при выкладке. */
 var API_BASE = (function () {
@@ -120,9 +210,9 @@ function show(cls, text, where) {
 }
 
 function offWhy() {
-  if (!API_BASE) return 'Страница открыта без адреса бота. Откройте её из бота.';
-  if (!INTAKE) return 'Страница открыта без адреса приёмника. Откройте её из бота.';
-  if (!(TG && TG.initData)) return 'Страница открыта не из Telegram. Откройте её из бота.';
+  if (!API_BASE) return T('off.api');
+  if (!INTAKE) return T('off.intake');
+  if (!(TG && TG.initData)) return T('off.tg');
   return '';
 }
 
@@ -133,8 +223,7 @@ async function ticket() {
   var j = null;
   try { j = await r.json(); } catch (e) {}
   if (r.status !== 200 || !j || !j.ticket)
-    throw new Error(r.status === 503 ? 'Ввод ключей не настроен на этом сервере.'
-                                     : 'Пропуск не выдан (HTTP ' + r.status + ').');
+    throw new Error(r.status === 503 ? T('ticket.off') : T('ticket.http', { status: r.status }));
   return j.ticket;
 }
 
@@ -146,11 +235,11 @@ async function send() {
   input.value = '';                        // поле пустеет ДО сети и до ответа
   if (!SEED_RE.test(seed)) {
     seed = '';
-    show('bad', 'Это не ключ: нужен 0x и 64 шестнадцатеричных знака.');
+    show('bad', T('key.bad'));
     return;
   }
   el('send').disabled = true;
-  show('dim', 'Проверяю ключ на площадке…');
+  show('dim', T('key.checking'));
   try {
     var t = await ticket();
     var r = await fetch(INTAKE + '/vapi/key', {
@@ -161,14 +250,12 @@ async function send() {
     var j = {};
     try { j = await r.json(); } catch (e) {}
     if (j && j.ok) {
-      show('ok', 'Ключ принят площадкой (' + (j.env || 'testnet') + ').\n' +
-           'Отпечаток: ' + j.fingerprint + '\nПубличный ключ: …' + j.public_key_tail +
-           '\nEquity: ' + j.equity + '\nСвободно (cross.available): ' + j.available +
-           '\n\nКлюч сохранён в зашифрованном виде и больше не показывается.');
+      show('ok', T('key.ok', { env: j.env || 'testnet', fp: j.fingerprint, tail: j.public_key_tail,
+                               equity: j.equity, available: j.available }));
       try { TG.HapticFeedback && TG.HapticFeedback.notificationOccurred('success'); }
       catch (e) {}
     } else {
-      show('bad', (j && j.detail) || ('Ключ не сохранён (HTTP ' + r.status + ').'));
+      show('bad', errText(j, T('key.http', { status: r.status })));
     }
   } catch (e) {
     seed = '';
@@ -187,11 +274,7 @@ function netWhy(e, what) {
   var net = !m || n === 'AbortError' || n === 'TypeError' ||
     /load failed|failed to fetch|networkerror|network error|the network connection was lost/i.test(m);
   if (!net) return m;
-  return what === 'proxy'
-    ? 'Сервер не дал ответа: проверка прокси не уложилась. Чаще всего это значит, что прокси ' +
-      'не отвечает с нашего сервера — проверьте у провайдера, не ограничен ли доступ по IP, ' +
-      'и попробуйте ещё раз. Прокси не сохранён.'
-    : 'Сервер не дал ответа: связь оборвалась. Ключ не сохранён — попробуйте ещё раз через минуту.';
+  return T(what === 'proxy' ? 'net.proxy' : 'net.key');
 }
 // ПРОКСИ (ТЗ 26.11 §3): то же устройство, что у ключа — поле пустеет до сети,
 // значение уходит только в приёмник, ответ — хост:порт и выход, без пароля.
@@ -204,17 +287,16 @@ async function sendProxy() {
   input.value = '';                        // поле пустеет ДО сети и до ответа
   if (/^socks/i.test(proxy)) {
     proxy = '';
-    show('bad', 'Это SOCKS-прокси, а нужен HTTP: http://логин:пароль@хост:порт. ' +
-         'SOCKS модуль не применяет.', 'pstate');
+    show('bad', T('proxy.socks'), 'pstate');
     return;
   }
   if (!PROXY_RE.test(proxy)) {
     proxy = '';
-    show('bad', 'Это не адрес прокси: нужен http://логин:пароль@хост:порт.', 'pstate');
+    show('bad', T('proxy.bad'), 'pstate');
     return;
   }
   el('sendProxy').disabled = true;
-  show('dim', 'Проверяю выход прокси…', 'pstate');
+  show('dim', T('proxy.checking'), 'pstate');
   try {
     var t = await ticket();
     // Свой срок: приёмник отвечает сам за ≤15 с; дольше 25 с — обрыв, и он сказан словами.
@@ -229,10 +311,10 @@ async function sendProxy() {
     var j = {};
     try { j = await r.json(); } catch (e) {}
     if (j && j.ok) {
-      show('ok', 'Прокси привязан: ' + String(j.proxy || '').replace(/^https?:\/\//, '') +
-           '\nВыход: ' + j.country + ' ' + j.exit_ip + '\n\nТеперь ключ.', 'pstate');
+      show('ok', T('proxy.ok', { proxy: String(j.proxy || '').replace(/^https?:\/\//, ''),
+                                 country: j.country, ip: j.exit_ip }), 'pstate');
     } else {
-      show('bad', (j && j.detail) || ('Прокси не сохранён (HTTP ' + r.status + ').'), 'pstate');
+      show('bad', errText(j, T('proxy.http', { status: r.status })), 'pstate');
     }
   } catch (e) {
     proxy = '';
