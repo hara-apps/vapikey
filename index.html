@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = '568cc0c7d058';
+var VERSION = '0c81496a1bc1';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -172,12 +172,27 @@ async function send() {
     }
   } catch (e) {
     seed = '';
-    show('bad', (e && e.message) || 'Сеть недоступна. Ключ не сохранён.');
+    show('bad', netWhy(e, 'key'));
   } finally {
     el('send').disabled = false;
   }
 }
 
+// СЕТЕВОЙ ОБРЫВ — ЧЕЛОВЕЧЕСКИМ ТЕКСТОМ (прод 01.12: при молчащем прокси страница писала
+// «Load failed»). Сбой fetch браузеры называют по-своему: TypeError «Load failed» (Safari),
+// «Failed to fetch» (Chrome), «NetworkError…» (Firefox), AbortError — наш срок. Свои
+// сообщения (пропуск не выдан и т.п.) — как есть.
+function netWhy(e, what) {
+  var m = String((e && e.message) || ''), n = String((e && e.name) || '');
+  var net = !m || n === 'AbortError' || n === 'TypeError' ||
+    /load failed|failed to fetch|networkerror|network error|the network connection was lost/i.test(m);
+  if (!net) return m;
+  return what === 'proxy'
+    ? 'Сервер не дал ответа: проверка прокси не уложилась. Чаще всего это значит, что прокси ' +
+      'не отвечает с нашего сервера — проверьте у провайдера, не ограничен ли доступ по IP, ' +
+      'и попробуйте ещё раз. Прокси не сохранён.'
+    : 'Сервер не дал ответа: связь оборвалась. Ключ не сохранён — попробуйте ещё раз через минуту.';
+}
 // ПРОКСИ (ТЗ 26.11 §3): то же устройство, что у ключа — поле пустеет до сети,
 // значение уходит только в приёмник, ответ — хост:порт и выход, без пароля.
 var PROXY_RE = /^https?:\/\/[^\s\/]+:\d{1,5}\/?$/;
@@ -202,10 +217,14 @@ async function sendProxy() {
   show('dim', 'Проверяю выход прокси…', 'pstate');
   try {
     var t = await ticket();
+    // Свой срок: приёмник отвечает сам за ≤15 с; дольше 25 с — обрыв, и он сказан словами.
+    var ac = window.AbortController ? new AbortController() : null;
+    var tm = ac ? setTimeout(function () { ac.abort(); }, 25000) : 0;
     var r = await fetch(INTAKE + '/vapi/proxy', {
       method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
       headers: { 'Content-Type': 'application/json', 'X-Vapi-Ticket': t },
-      body: JSON.stringify({ proxy: proxy }) });
+      body: JSON.stringify({ proxy: proxy }), signal: ac ? ac.signal : undefined });
+    clearTimeout(tm);
     proxy = '';
     var j = {};
     try { j = await r.json(); } catch (e) {}
@@ -217,7 +236,7 @@ async function sendProxy() {
     }
   } catch (e) {
     proxy = '';
-    show('bad', (e && e.message) || 'Сеть недоступна. Прокси не сохранён.', 'pstate');
+    show('bad', netWhy(e, 'proxy'), 'pstate');
   } finally {
     el('sendProxy').disabled = false;
   }
