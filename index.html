@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = 'b65121c585b9';
+var VERSION = 'c6206f412d66';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -99,6 +99,10 @@ var L = {
   'shadow.levels': ['Рынков Hyperliquid Testnet', 'Hyperliquid testnet markets'],
   'shadow.chains': ['Сетей Relay из четырёх проверенных основных', 'Relay networks out of four checked mainnets'],
   'shadow.exit': ['Оценка обратного обмена для минимального выхода покупки, без газа', 'Estimated return using minimum buy output, excluding gas'],
+  'shadow.ask': ['Цена продавца', 'Ask'],
+  'shadow.bid': ['Предложение до комиссий', 'Gross bid'],
+  'shadow.nobid': ['Цена выкупа именно этого NFT не подтверждена', 'No verified bid for this exact NFT'],
+  'shadow.lifi': ['LI.FI · минимум из 10 USDC, газ отдельно в USD', 'LI.FI · minimum from 10 USDC, gas separately in USD'],
   'shadow.limits': ['Исполнение через Relay и OpenSea не подключено. Ввод ключей здесь не требуется.', 'Relay and OpenSea execution unavailable. No keys required here.'],
   'shadow.hint': ['Симулятор с отдельным балансом. Реальные средства, ключи и прокси не используются. Оставьте поля Variational пустыми.', 'Separate simulation balance. No real funds, keys or proxy. Leave Variational fields blank.'],
   'shadow.open': ['Открыть расчёт', 'Open calculator'],
@@ -421,6 +425,16 @@ el('sendProxy').addEventListener('click', sendProxy);
      ['fromarb','Arbitrum → Polygon','pUSD'],['toeth','Polygon → Ethereum','USDC']].forEach(function(pair){
        var x=values(pair[0],2);if(x)lines.push('Polymarket · '+pair[1]+' · 10 '+(pair[2]==='pUSD'?'USDC':'pUSD')+' → '+(x[0]/1000000).toFixed(6)+' '+pair[2]);
     });
+    var item=values('sea',3);
+    if(item)lines.push('OpenSea · Pudgy Penguins #'+item[0]+' · '+T('shadow.ask')+' '+(item[1]/1e9).toFixed(9)+' ETH · '+(item[2]?T('shadow.bid')+' '+(item[2]/1e9).toFixed(9)+' WETH':T('shadow.nobid')));
+    var li=[],nets={a:'Arbitrum',s:'Solana',e:'Ethereum'};
+    ['as','sa','es','se','ea','ae'].forEach(function(k){
+      var route=values(k,3);
+      if(route)li.push(nets[k[0]]+' → '+nets[k[1]]+' · '+(route[1]/1e6).toFixed(6)+' USDC · gas $'+(route[2]/1e6).toFixed(6));
+    });
+    if(li.length)lines=lines.concat(T('shadow.lifi'),li);
+    var rq=values('rq',1);
+    if(rq)lines.push('Relay · Ethereum → Arbitrum · 10 USDC → '+(rq[0]/1e6).toFixed(6)+' USDC');
     var returned=[];
     ['bonk','wif'].forEach(function(k){var x=values(k,4);
       if(x)returned.push('Jupiter · 0.01 SOL → '+k.toUpperCase()+' → '+(x[2]/1e9).toFixed(9)+' SOL');});
