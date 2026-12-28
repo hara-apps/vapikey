@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = 'e19d2c92a6d6';
+var VERSION = 'a5da23be0db4';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -93,6 +93,25 @@ function qp(name) {
    на русском показывается их detail, как раньше; на английском — текст из словаря. */
 var LANG = qp('lang') === 'en' ? 'en' : 'ru';
 var L = {
+  'shadow.hint': ['Тестовый расчёт из 100 виртуальных единиц. Поля Variational оставьте пустыми. Ключи и прокси для расчёта не нужны.', 'Preview with 100 virtual units. Leave the Variational fields empty. No keys or proxy needed.'],
+  'shadow.open': ['Открыть расчёт', 'Open preview'],
+  'shadow.target': ['Направление', 'Destination'],
+  'shadow.meme': ['Мемкойны · Solana', 'Memecoins · Solana'],
+  'shadow.amount': ['Сумма', 'Amount'],
+  'shadow.calc': ['Рассчитать', 'Calculate'],
+  'shadow.close': ['Закрыть доступ', 'Close access'],
+  'shadow.wait': ['Проверяю доступ…', 'Checking access…'],
+  'shadow.costs': ['Один расчёт. Модельные комиссии.', 'One calculation. Illustrative fees.'],
+  'shadow.expired': ['Время доступа истекло.', 'Access expired.'],
+  'shadow.denied': ['Нет доступа к тестовому расчёту.', 'Test preview unavailable.'],
+  'shadow.steps': ['Шагов', 'Steps'],
+  'shadow.fees': ['Комиссии', 'Fees'],
+  'shadow.gas': ['Газ', 'Gas'],
+  'shadow.left': ['Остаток', 'Remaining'],
+  'shadow.noorders': ['Заявок и переводов нет.', 'No orders or transfers.'],
+  'shadow.unconfirmed': ['Результат не подтверждён.', 'Preview unconfirmed.'],
+  'shadow.closed': ['Доступ закрыт.', 'Access closed.'],
+  'shadow.timeout': ['Закрытие не подтверждено. Срок доступа до 90 секунд.', 'Close unconfirmed. Access lasts up to 90 seconds.'],
   'title': ['Ключ Variational', 'Variational key'],
   'h1': ['Variational: прокси и ключ', 'Variational: proxy and key'],
   'warn': ['Ключ API даёт модулю право торговать на вашем счёте Variational: открывать и закрывать позиции. Выводить средства через API сейчас нельзя, но площадка может добавить такую возможность без предупреждения. Поэтому используйте отдельный кошелёк только под этот модуль и держите на нём столько, сколько готовы потерять. Торговля идёт с плечом, возможны убытки вплоть до ликвидации. Вводите приватный ключ (seed), а не публичный — по виду их не отличить. После ввода ключ хранится в зашифрованном виде и больше нигде не показывается.',
@@ -327,6 +346,124 @@ async function sendProxy() {
 el('send').addEventListener('click', send);
 el('sendProxy').addEventListener('click', sendProxy);
 (function () { var w = offWhy(); if (w) show('bad', w); })();
+</script>
+<script>
+/* TRADING SHADOW · Amsterdam only. Never read or submit either Variational field. */
+(function () {
+  var host = 'https://sfu.harma.cc';
+  if (INTAKE !== host || !['https://rtc.harma.cc','https://hara-search.laynenorstrud.workers.dev'].includes(API_BASE) ||
+      location.origin !== 'https://hara-apps.github.io' || !TG || !TG.initData) return;
+  var query = new URLSearchParams(location.search);
+  if (query.getAll('vk').length !== 1 || query.getAll('api').length !== 1 ||
+      ![host, host + '/'].includes(query.get('vk'))) return;
+  var box = document.createElement('section');
+  box.className='card'; box.id='trading-shadow';
+  function add(tag, title, css) {
+    var e = document.createElement(tag); e.textContent=title; if(tag==='label') e.style.marginTop='10px';
+    if (css) e.className=css;
+    box.appendChild(e); return e;
+  }
+  add('strong','TRADING SHADOW','ok');
+  add('p',T('shadow.hint'),'dim');
+  var start=add('button',T('shadow.open'));
+  start.type='button';
+  var label=add('label',T('shadow.target')), pick=add('select','');
+  label.htmlFor=pick.id='shadow-target';
+  pick.style.cssText='width:100%;padding:10px;border-radius:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line)';
+  [['poly','Polymarket · Polygon'],['eth','NFT · Ethereum'],['sol','NFT · Solana'],
+   ['meme',T('shadow.meme')],['spot','Hyperliquid · Spot'],
+   ['perp','Hyperliquid · Perps'],['exchange','Kraken · Spot']].forEach(function (item) {
+      var opt=document.createElement('option'); opt.value=item[0]; opt.textContent=item[1]; pick.appendChild(opt);
+   });
+  var amountLabel=add('label',T('shadow.amount')), amount=add('select','');
+  amountLabel.htmlFor=amount.id='shadow-amount';
+  amount.style.cssText=pick.style.cssText;
+  [1000,1100,1200].forEach(function (n) {
+    var o=document.createElement('option'); o.value=String(n); o.textContent=(n/100).toFixed(2); amount.appendChild(o);
+  });
+  var calc=add('button',T('shadow.calc')), close=add('button',T('shadow.close'));
+  calc.type=close.type='button'; close.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
+  var status=add('p','','dim'); status.setAttribute('role','status'); status.style.whiteSpace='pre-line';
+  var token='', session='', timer=0, generation=0;
+  function reset() {
+    clearTimeout(timer);
+    generation++;
+    session=token='';
+    start.hidden=false; start.disabled=false;
+    [label,pick,amountLabel,amount,calc,close].forEach(function (x) {x.hidden=true;x.style.display='none';});
+  }
+  function showResult(msg,ok) {
+    status.textContent=msg; status.className=ok?'ok':'dim';
+  }
+  async function post(url,body,headers) {
+    var ac=new AbortController(), deadline=setTimeout(function(){ac.abort();},8000);
+    try {
+      var r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers),
+        body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:ac.signal});
+      if(!r.ok) throw Error();
+      return await r.json();
+    } finally {clearTimeout(deadline);}
+  }
+  async function action(data) {
+    var j=await post(host+'/vapi/shadow',data,{'X-Vapi-Ticket':token});
+    if(j.ok!==true || j.mode!=='SHADOW') throw Error();
+    return j;
+  }
+  start.onclick=async function () {
+    if(start.disabled || start.hidden) return;
+    var id=++generation;
+    start.disabled=true; showResult(T('shadow.wait'));
+    try {
+      var t=await post(API_BASE+'/vapi/ticket',{}, {'X-Init-Data':TG.initData});
+      if(id!==generation) return;
+      if(t.bot!=='test' || typeof t.ticket!=='string' || !t.ticket.startsWith('vk1.')) throw Error();
+      token=t.ticket;
+      var p=await action({op:'open'});
+      if(id!==generation) return;
+      if(!/^[a-f0-9]{48}$/.test(p.session) || !Number.isInteger(p.seconds) || p.seconds<1 || p.seconds>90) throw Error();
+      session=p.session;
+      start.hidden=true; calc.disabled=false;
+      [label,pick,amountLabel,amount,calc,close].forEach(function(x){x.hidden=false;x.style.display='';});
+      showResult(T('shadow.costs'));
+      timer=setTimeout(function(){reset();showResult(T('shadow.expired'));},p.seconds*1000);
+    } catch (e) {
+      if(id===generation) {reset();showResult(T('shadow.denied'));}
+    }
+  };
+  calc.onclick=async function () {
+    if(!session || calc.disabled) return;
+    var id=generation, key=pick.value, n=Number(amount.value);
+    var title=pick.options[pick.selectedIndex].textContent;
+    var fmt=function(a){return (a/100).toFixed(2);};
+    calc.disabled=true;
+    try {
+      var r=await action({op:'preview',session:session,target:key,amount:n});
+      if(id!==generation) return;
+      if(r.orders!==0 || r.amount!==n || r.target!==key ||
+        ![r.fees,r.gas,r.left,r.steps].every(function(x){return Number.isSafeInteger(x)&&x>=0;}) ||
+        n+r.fees+r.gas+r.left!==10000) throw Error();
+      reset();
+      showResult(title+' · '+fmt(n)+'\n'+T('shadow.steps')+' '+r.steps+
+        ' · '+T('shadow.fees')+' '+fmt(r.fees)+' · '+T('shadow.gas')+' '+fmt(r.gas)+
+        '\n'+T('shadow.left')+' '+fmt(r.left)+' · '+T('shadow.noorders'),true);
+    } catch(e) {
+      if(id===generation){reset();showResult(T('shadow.unconfirmed'));}
+    }
+  };
+  close.onclick=async function () {
+    if(!session) return;
+    var done=action({op:'close',session:session});
+    reset(); var id=generation;
+    try {
+      if((await done).closed!==true) throw Error();
+      if(id===generation) showResult(T('shadow.closed'));
+    } catch(e) {
+      if(id===generation) showResult(T('shadow.timeout'));
+    }
+  };
+  reset();
+  document.querySelector('main').prepend(box);
+})();
 </script>
 </body>
 </html>
