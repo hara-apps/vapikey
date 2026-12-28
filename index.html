@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = 'a5da23be0db4';
+var VERSION = 'b9b957689b3c';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -93,23 +93,32 @@ function qp(name) {
    на русском показывается их detail, как раньше; на английском — текст из словаря. */
 var LANG = qp('lang') === 'en' ? 'en' : 'ru';
 var L = {
-  'shadow.hint': ['Тестовый расчёт из 100 виртуальных единиц. Поля Variational оставьте пустыми. Ключи и прокси для расчёта не нужны.', 'Preview with 100 virtual units. Leave the Variational fields empty. No keys or proxy needed.'],
-  'shadow.open': ['Открыть расчёт', 'Open preview'],
-  'shadow.target': ['Направление', 'Destination'],
+  'shadow.hint': ['Симулятор с отдельным балансом. Реальные средства, ключи и прокси не используются. Оставьте поля Variational пустыми.', 'Separate simulation balance. No real funds, keys or proxy. Leave Variational fields blank.'],
+  'shadow.open': ['Открыть расчёт', 'Open calculator'],
+  'shadow.cash': ['Касса', 'Cash'],
+  'shadow.from': ['Откуда', 'From'],
+  'shadow.target': ['Куда', 'To'],
+  'shadow.amount': ['Зачислить от 1 до 25', 'Credit from 1 to 25'],
+  'shadow.costs': ['Комиссия списывается сверх суммы, газ из резерва. До 25 на направление и 75 суммарно.', 'Fees are extra. Gas comes from reserves. Limit 25 per destination and 75 total.'],
+  'shadow.apply': ['Подтвердить виртуальный перевод', 'Confirm virtual transfer'],
+  'shadow.success': ['Виртуальный перевод записан', 'Virtual transfer recorded'],
+  'shadow.unconfirmed': ['Сверьте историю перед новым переводом. Не повторяйте подтверждение.', 'Check history before a new transfer. Do not retry confirmation.'],
+  'shadow.limit': ['Проверьте сумму, остаток с комиссией, запас газа и лимиты. Откройте расчёт снова.', 'Check amount, available balance including fees, gas and limits. Open calculator again.'],
+  'shadow.bad': ['Выберите разные направления и сумму от 1 до 25 с точностью до сотых.', 'Select distinct accounts and an amount from 1 to 25 with up to two decimals.'],
+  'shadow.paid': ['Потрачено на комиссии и газ', 'Fees and gas paid'],
+  'shadow.debit': ['Списание', 'Debit'],
+  'shadow.net': ['Зачисление', 'Credit'],
+  'shadow.history': ['Последние переводы', 'Recent transfers'],
+  'shadow.book': ['Виртуальные остатки', 'Paper balances'],
+  'shadow.fuel': ['Резерв газа', 'Gas reserve'],
+  'shadow.expired': ['Сеанс истёк. Откройте расчёт снова.', 'Session expired. Open again.'],
   'shadow.meme': ['Мемкойны · Solana', 'Memecoins · Solana'],
-  'shadow.amount': ['Сумма', 'Amount'],
   'shadow.calc': ['Рассчитать', 'Calculate'],
   'shadow.close': ['Закрыть доступ', 'Close access'],
   'shadow.wait': ['Проверяю доступ…', 'Checking access…'],
-  'shadow.costs': ['Один расчёт. Модельные комиссии.', 'One calculation. Illustrative fees.'],
-  'shadow.expired': ['Время доступа истекло.', 'Access expired.'],
   'shadow.denied': ['Нет доступа к тестовому расчёту.', 'Test preview unavailable.'],
-  'shadow.steps': ['Шагов', 'Steps'],
   'shadow.fees': ['Комиссии', 'Fees'],
   'shadow.gas': ['Газ', 'Gas'],
-  'shadow.left': ['Остаток', 'Remaining'],
-  'shadow.noorders': ['Заявок и переводов нет.', 'No orders or transfers.'],
-  'shadow.unconfirmed': ['Результат не подтверждён.', 'Preview unconfirmed.'],
   'shadow.closed': ['Доступ закрыт.', 'Access closed.'],
   'shadow.timeout': ['Закрытие не подтверждено. Срок доступа до 90 секунд.', 'Close unconfirmed. Access lasts up to 90 seconds.'],
   'title': ['Ключ Variational', 'Variational key'],
@@ -367,34 +376,52 @@ el('sendProxy').addEventListener('click', sendProxy);
   add('p',T('shadow.hint'),'dim');
   var start=add('button',T('shadow.open'));
   start.type='button';
-  var label=add('label',T('shadow.target')), pick=add('select','');
-  label.htmlFor=pick.id='shadow-target';
-  pick.style.cssText='width:100%;padding:10px;border-radius:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line)';
-  [['poly','Polymarket · Polygon'],['eth','NFT · Ethereum'],['sol','NFT · Solana'],
-   ['meme',T('shadow.meme')],['spot','Hyperliquid · Spot'],
-   ['perp','Hyperliquid · Perps'],['exchange','Kraken · Spot']].forEach(function (item) {
-      var opt=document.createElement('option'); opt.value=item[0]; opt.textContent=item[1]; pick.appendChild(opt);
-   });
-  var amountLabel=add('label',T('shadow.amount')), amount=add('select','');
-  amountLabel.htmlFor=amount.id='shadow-amount';
-  amount.style.cssText=pick.style.cssText;
-  [1000,1100,1200].forEach(function (n) {
-    var o=document.createElement('option'); o.value=String(n); o.textContent=(n/100).toFixed(2); amount.appendChild(o);
-  });
-  var calc=add('button',T('shadow.calc')), close=add('button',T('shadow.close'));
-  calc.type=close.type='button'; close.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
-  var status=add('p','','dim'); status.setAttribute('role','status'); status.style.whiteSpace='pre-line';
-  var token='', session='', timer=0, generation=0;
-  function reset() {
-    clearTimeout(timer);
-    generation++;
-    session=token='';
-    start.hidden=false; start.disabled=false;
-    [label,pick,amountLabel,amount,calc,close].forEach(function (x) {x.hidden=true;x.style.display='none';});
+  var book=add('p','','dim');
+  book.style.whiteSpace='pre-line';
+  var names={cash:T('shadow.cash'),poly:'Polymarket · Polygon',eth:'NFT · Ethereum',sol:'NFT · Solana',
+    meme:T('shadow.meme'),spot:'Hyperliquid · Spot',perp:'Hyperliquid · Perps',exchange:'Kraken · Spot'};
+  var transit={arbitrum:'Arbitrum',hyperliquid:'Hyperliquid',solana:'Solana'};
+  var fields=[];
+  function field(key,tag) {
+    var l=add('label',T('shadow.'+key)),x=add(tag,'');
+    fields.push(l,x);l.htmlFor=x.id='shadow-'+key;
+    x.style.cssText='width:100%;padding:10px;border-radius:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line)';
+    if(tag==='select') Object.keys(names).forEach(function(k){
+      var o=document.createElement('option');o.value=k;o.textContent=names[k];x.appendChild(o);
+    });
+    return x;
   }
-  function showResult(msg,ok) {
-    status.textContent=msg; status.className=ok?'ok':'dim';
+  var src=field('from','select'),dst=field('target','select'),amount=field('amount','input');
+  src.value='cash';dst.value='poly';amount.type='text';amount.inputMode='decimal';amount.value='10.00';
+  amount.maxLength=5;amount.autocomplete='off';
+  var calc=add('button',T('shadow.calc')),status=add('p','','dim');
+  status.setAttribute('role','status'); status.style.whiteSpace='pre-line';
+  var apply=add('button',T('shadow.apply')),close=add('button',T('shadow.close'));
+  calc.type=apply.type=close.type='button';
+  close.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
+  var token='', session='', timer=0, generation=0, pending=null, before=null;
+  function show(x,on){x.hidden=!on;x.style.display=on?'':'none';}
+  function controls(on){fields.concat(calc).forEach(function(x){show(x,on);});}
+  function reset(){
+    clearTimeout(timer);generation++;session=token='';pending=before=null;
+    show(start,true);start.disabled=false;controls(false);show(close,false);show(apply,false);
   }
+  function fmt(n){
+    if(!Number.isSafeInteger(n)||n<0)throw Error();
+    return (n/100).toFixed(2);
+  }
+  function render(b){
+    var sum=b.paid;
+    var lines=[T('shadow.book')+' · #'+b.rev];
+    Object.keys(names).forEach(function(k){lines.push(names[k]+'   '+fmt(b.bal[k]));sum+=b.bal[k];});
+    var fuel=Object.values(b.fuel).reduce(function(x,y){fmt(y);return x+y;},0);
+    if(sum+fuel!==10000||b.orders!==0||!Number.isSafeInteger(b.rev))throw Error();
+    lines.push(T('shadow.fuel')+'   '+fmt(fuel),T('shadow.paid')+'   '+fmt(b.paid));
+    if(b.last.length)lines.push('',T('shadow.history'));
+    b.last.slice().reverse().forEach(function(m){lines.push('#'+m.rev+' '+names[m.src]+' → '+names[m.dst]+' · '+fmt(m.net));});
+    return lines.join('\n');
+  }
+  function showResult(msg,ok){status.textContent=msg;status.className=ok?'ok':'dim';}
   async function post(url,body,headers) {
     var ac=new AbortController(), deadline=setTimeout(function(){ac.abort();},8000);
     try {
@@ -412,7 +439,7 @@ el('sendProxy').addEventListener('click', sendProxy);
   start.onclick=async function () {
     if(start.disabled || start.hidden) return;
     var id=++generation;
-    start.disabled=true; showResult(T('shadow.wait'));
+    start.disabled=true; book.textContent=''; showResult(T('shadow.wait'));
     try {
       var t=await post(API_BASE+'/vapi/ticket',{}, {'X-Init-Data':TG.initData});
       if(id!==generation) return;
@@ -421,37 +448,48 @@ el('sendProxy').addEventListener('click', sendProxy);
       var p=await action({op:'open'});
       if(id!==generation) return;
       if(!/^[a-f0-9]{48}$/.test(p.session) || !Number.isInteger(p.seconds) || p.seconds<1 || p.seconds>90) throw Error();
-      session=p.session;
-      start.hidden=true; calc.disabled=false;
-      [label,pick,amountLabel,amount,calc,close].forEach(function(x){x.hidden=false;x.style.display='';});
+      book.textContent=render(p.book);before=p.book;session=p.session;
+      show(start,false);controls(true);show(close,true);calc.disabled=false;close.disabled=false;
       showResult(T('shadow.costs'));
       timer=setTimeout(function(){reset();showResult(T('shadow.expired'));},p.seconds*1000);
-    } catch (e) {
-      if(id===generation) {reset();showResult(T('shadow.denied'));}
-    }
+    } catch(e){if(id===generation){reset();showResult(T('shadow.denied'));}}
   };
-  calc.onclick=async function () {
-    if(!session || calc.disabled) return;
-    var id=generation, key=pick.value, n=Number(amount.value);
-    var title=pick.options[pick.selectedIndex].textContent;
-    var fmt=function(a){return (a/100).toFixed(2);};
-    calc.disabled=true;
+  calc.onclick=async function(){
+    if(!session||calc.disabled||pending)return;
+    var a=src.value,b=dst.value,parts=/^(\d{1,2})(?:[.,](\d{1,2}))?$/.exec(amount.value.trim());
+    var n=parts?Number(parts[1])*100+Number(((parts[2]||'')+'00').slice(0,2)):0;
+    if(a===b||n<100||n>2500){showResult(T('shadow.bad'));return;}
+    var id=generation;
+    calc.disabled=true;controls(false);
     try {
-      var r=await action({op:'preview',session:session,target:key,amount:n});
-      if(id!==generation) return;
-      if(r.orders!==0 || r.amount!==n || r.target!==key ||
-        ![r.fees,r.gas,r.left,r.steps].every(function(x){return Number.isSafeInteger(x)&&x>=0;}) ||
-        n+r.fees+r.gas+r.left!==10000) throw Error();
-      reset();
-      showResult(title+' · '+fmt(n)+'\n'+T('shadow.steps')+' '+r.steps+
-        ' · '+T('shadow.fees')+' '+fmt(r.fees)+' · '+T('shadow.gas')+' '+fmt(r.gas)+
-        '\n'+T('shadow.left')+' '+fmt(r.left)+' · '+T('shadow.noorders'),true);
-    } catch(e) {
-      if(id===generation){reset();showResult(T('shadow.unconfirmed'));}
-    }
+      var q=await action({op:'quote',session:session,src:a,dst:b,net:n});
+      if(id!==generation)return;
+      var m=q.info;
+      render(q.book);
+      if(q.orders!==0||m.src!==a||m.dst!==b||m.net!==n||m.gross!==n+m.fee||
+        m.rev!==before.rev+1||q.book.rev!==m.rev||q.book.bal[b]!==before.bal[b]+n||
+        q.book.bal[a]!==before.bal[a]-m.gross||q.book.paid!==before.paid+m.gas+m.fee||
+        !/^[a-f0-9]{32}$/.test(q.key))throw Error();
+      showResult(m.path.map(function(k){return names[k]||transit[k];}).join(' → ')+
+        '\n'+T('shadow.debit')+' '+fmt(m.gross)+' · '+T('shadow.net')+' '+fmt(n)+
+        '\n'+T('shadow.fees')+' '+fmt(m.fee)+' · '+T('shadow.gas')+' '+fmt(m.gas));
+      pending=q;apply.disabled=false;show(apply,true);
+    }catch(e){if(id===generation){reset();showResult(T('shadow.limit'));}}
+  };
+  apply.onclick=async function(){
+    if(!session||!pending||apply.disabled)return;
+    var id=generation;
+    apply.disabled=close.disabled=true;clearTimeout(timer);
+    try {
+      var r=await action({op:'confirm',session:session,key:pending.key});
+      if(id!==generation)return;
+      if(r.orders!==0||r.receipt!==pending.info.rev||r.book.rev<r.receipt)throw Error();
+      book.textContent=render(r.book);
+      reset();showResult(T('shadow.success')+' #'+r.receipt,true);
+    }catch(e){if(id===generation){reset();book.textContent='';showResult(T('shadow.unconfirmed'));}}
   };
   close.onclick=async function () {
-    if(!session) return;
+    if(!session||close.disabled) return;
     var done=action({op:'close',session:session});
     reset(); var id=generation;
     try {
