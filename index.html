@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = 'b9b957689b3c';
+var VERSION = 'b65121c585b9';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -93,6 +93,13 @@ function qp(name) {
    на русском показывается их detail, как раньше; на английском — текст из словаря. */
 var LANG = qp('lang') === 'en' ? 'en' : 'ru';
 var L = {
+  'shadow.market': ['Публичные оценки на момент открытия · отдельно от виртуальной кассы', 'Public estimates at open · separate from paper cash'],
+  'shadow.empty': ['Свежих данных нет', 'No recent data'],
+  'shadow.feesobs': ['Стандартные комиссии CCTP, б.п. · Sepolia ⇄ Solana Devnet', 'Standard CCTP fees in bps · Sepolia ⇄ Solana Devnet'],
+  'shadow.levels': ['Рынков Hyperliquid Testnet', 'Hyperliquid testnet markets'],
+  'shadow.chains': ['Сетей Relay из четырёх проверенных основных', 'Relay networks out of four checked mainnets'],
+  'shadow.exit': ['Оценка обратного обмена для минимального выхода покупки, без газа', 'Estimated return using minimum buy output, excluding gas'],
+  'shadow.limits': ['Исполнение через Relay и OpenSea не подключено. Ввод ключей здесь не требуется.', 'Relay and OpenSea execution unavailable. No keys required here.'],
   'shadow.hint': ['Симулятор с отдельным балансом. Реальные средства, ключи и прокси не используются. Оставьте поля Variational пустыми.', 'Separate simulation balance. No real funds, keys or proxy. Leave Variational fields blank.'],
   'shadow.open': ['Открыть расчёт', 'Open calculator'],
   'shadow.cash': ['Касса', 'Cash'],
@@ -399,6 +406,31 @@ el('sendProxy').addEventListener('click', sendProxy);
   var apply=add('button',T('shadow.apply')),close=add('button',T('shadow.close'));
   calc.type=apply.type=close.type='button';
   close.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
+  var report=add('p','','dim');
+  report.style.whiteSpace='pre-line';
+  function prices(rows){
+    var lines=[],at=Infinity,now=Date.now()/1000;
+    function values(k,size){
+      var x=rows&&rows[k];
+      if(!x||!Number.isInteger(x[0])||x[0]>now+5||now-x[0]>150||
+         !Array.isArray(x[1])||x[1].length!==size||
+         !x[1].every(function(n){return Number.isSafeInteger(n)&&n>=0;}))return null;
+      at=Math.min(at,x[0]);return x[1];
+    }
+    [['in','Ethereum → Polygon','pUSD'],['out','Polygon → Arbitrum','USDC'],
+     ['fromarb','Arbitrum → Polygon','pUSD'],['toeth','Polygon → Ethereum','USDC']].forEach(function(pair){
+       var x=values(pair[0],2);if(x)lines.push('Polymarket · '+pair[1]+' · 10 '+(pair[2]==='pUSD'?'USDC':'pUSD')+' → '+(x[0]/1000000).toFixed(6)+' '+pair[2]);
+    });
+    var returned=[];
+    ['bonk','wif'].forEach(function(k){var x=values(k,4);
+      if(x)returned.push('Jupiter · 0.01 SOL → '+k.toUpperCase()+' → '+(x[2]/1e9).toFixed(9)+' SOL');});
+    if(returned.length)lines=lines.concat(T('shadow.exit'),returned);
+    var a=values('cctp',1),b=values('back',1),h=values('hl',1),r=values('relay',5);
+    if(a&&b)lines.push(T('shadow.feesobs')+' '+(a[0]/10000)+' / '+(b[0]/10000));
+    if(h)lines.push(T('shadow.levels')+' '+h[0]);
+    if(r)lines.push(T('shadow.chains')+' '+r.slice(0,4).reduce(function(q,n){return q+n;},0));
+    return (lines.length?T('shadow.market')+' · '+new Date(at*1000).toISOString().slice(11,19)+' UTC\n'+lines.join('\n'):T('shadow.empty'))+'\n'+T('shadow.limits');
+  }
   var token='', session='', timer=0, generation=0, pending=null, before=null;
   function show(x,on){x.hidden=!on;x.style.display=on?'':'none';}
   function controls(on){fields.concat(calc).forEach(function(x){show(x,on);});}
@@ -439,7 +471,7 @@ el('sendProxy').addEventListener('click', sendProxy);
   start.onclick=async function () {
     if(start.disabled || start.hidden) return;
     var id=++generation;
-    start.disabled=true; book.textContent=''; showResult(T('shadow.wait'));
+    start.disabled=true; report.textContent=book.textContent=''; showResult(T('shadow.wait'));
     try {
       var t=await post(API_BASE+'/vapi/ticket',{}, {'X-Init-Data':TG.initData});
       if(id!==generation) return;
@@ -448,7 +480,7 @@ el('sendProxy').addEventListener('click', sendProxy);
       var p=await action({op:'open'});
       if(id!==generation) return;
       if(!/^[a-f0-9]{48}$/.test(p.session) || !Number.isInteger(p.seconds) || p.seconds<1 || p.seconds>90) throw Error();
-      book.textContent=render(p.book);before=p.book;session=p.session;
+      report.textContent=prices(p.observations);book.textContent=render(p.book);before=p.book;session=p.session;
       show(start,false);controls(true);show(close,true);calc.disabled=false;close.disabled=false;
       showResult(T('shadow.costs'));
       timer=setTimeout(function(){reset();showResult(T('shadow.expired'));},p.seconds*1000);
