@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = 'c6206f412d66';
+var VERSION = 'e0884d8530eb';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -102,7 +102,12 @@ var L = {
   'shadow.ask': ['Цена продавца', 'Ask'],
   'shadow.bid': ['Предложение до комиссий', 'Gross bid'],
   'shadow.nobid': ['Цена выкупа именно этого NFT не подтверждена', 'No verified bid for this exact NFT'],
-  'shadow.lifi': ['LI.FI · минимум из 10 USDC, газ отдельно в USD', 'LI.FI · minimum from 10 USDC, gas separately in USD'],
+  'shadow.lifi': ['10 USDC · минимум минус газ при 1 USDC = $1 · ✓ выше из двух', '10 USDC · minimum less gas at 1 USDC = $1 · ✓ higher of two'],
+  'shadow.path': ['10 USDC Arbitrum → SOL · минимум', '10 USDC Arbitrum → SOL · minimum'],
+  'shadow.direct': ['Напрямую', 'Direct'],
+  'shadow.via': ['Через ETH в Base', 'Via ETH on Base'],
+  'shadow.reserve': ['Оценка в USD учитывает газ и двойной запас газа в Base для второго шага.', 'USD estimates include gas and a double Base gas reserve for the second leg.'],
+  'shadow.single': ['Один источник', 'One source'],
   'shadow.limits': ['Исполнение через Relay и OpenSea не подключено. Ввод ключей здесь не требуется.', 'Relay and OpenSea execution unavailable. No keys required here.'],
   'shadow.hint': ['Симулятор с отдельным балансом. Реальные средства, ключи и прокси не используются. Оставьте поля Variational пустыми.', 'Separate simulation balance. No real funds, keys or proxy. Leave Variational fields blank.'],
   'shadow.open': ['Открыть расчёт', 'Open calculator'],
@@ -427,14 +432,23 @@ el('sendProxy').addEventListener('click', sendProxy);
     });
     var item=values('sea',3);
     if(item)lines.push('OpenSea · Pudgy Penguins #'+item[0]+' · '+T('shadow.ask')+' '+(item[1]/1e9).toFixed(9)+' ETH · '+(item[2]?T('shadow.bid')+' '+(item[2]/1e9).toFixed(9)+' WETH':T('shadow.nobid')));
-    var li=[],nets={a:'Arbitrum',s:'Solana',e:'Ethereum'};
-    ['as','sa','es','se','ea','ae'].forEach(function(k){
-      var route=values(k,3);
-      if(route)li.push(nets[k[0]]+' → '+nets[k[1]]+' · '+(route[1]/1e6).toFixed(6)+' USDC · gas $'+(route[2]/1e6).toFixed(6));
+    var li=[],nets={a:'Arbitrum',s:'Solana',e:'Ethereum',b:'Base'};
+    function mark(w,i){return w===i?' ✓':'';}
+    function net(m,g){return '$'+((m-g)/1e6).toFixed(6);}
+    var via=values('via',5);
+    if(via)lines=lines.concat(T('shadow.path')+' · Relay v3',
+       T('shadow.direct')+' · '+(via[0]/1e9).toFixed(9)+' SOL · '+net(via[2],0)+mark(via[4],1),
+       T('shadow.via')+' · '+(via[1]/1e9).toFixed(9)+' SOL · '+net(via[3],0)+mark(via[4],2),T('shadow.reserve'));
+    ['ea','ae','as','sa','es','se','ab','ba','bs','sb','eb','be'].forEach(function(k){
+      var pair=values('p'+k,7),quotes=[];
+      if(!pair)return;
+      if(pair[0])quotes.push('Relay '+net(pair[1],pair[2])+mark(pair[6],1));
+      if(pair[3])quotes.push('LI.FI '+net(pair[4],pair[5])+mark(pair[6],2));
+      if(!quotes.length)return;
+      if(quotes.length===1)quotes.push(T('shadow.single'));
+      li.push(nets[k[0]]+' → '+nets[k[1]]+' · '+quotes.join(' / '));
     });
     if(li.length)lines=lines.concat(T('shadow.lifi'),li);
-    var rq=values('rq',1);
-    if(rq)lines.push('Relay · Ethereum → Arbitrum · 10 USDC → '+(rq[0]/1e6).toFixed(6)+' USDC');
     var returned=[];
     ['bonk','wif'].forEach(function(k){var x=values(k,4);
       if(x)returned.push('Jupiter · 0.01 SOL → '+k.toUpperCase()+' → '+(x[2]/1e9).toFixed(9)+' SOL');});
