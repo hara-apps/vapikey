@@ -78,7 +78,7 @@
 "use strict";
 // МАРКЕР ВЫКЛАДКИ: деплой (_wait_live) ищет свой хэш ВНУТРИ страницы. Без этой строки
 // свежая страница выглядела «старым содержимым», live: False (прод 26.11).
-var VERSION = 'e19d2c92a6d6';
+var VERSION = 'b4abeae32d90';
 var TG = window.Telegram && window.Telegram.WebApp;
 try { TG && TG.ready(); } catch (e) {}
 
@@ -93,6 +93,76 @@ function qp(name) {
    на русском показывается их detail, как раньше; на английском — текст из словаря. */
 var LANG = qp('lang') === 'en' ? 'en' : 'ru';
 var L = {
+  'auth.title': ["Auth · Мои счета","Auth · My accounts"],
+  'auth.refresh': ["Обновить","Refresh"],
+  'auth.agent': ["Агент","Agent"],
+  'auth.wallet': ["Кошелёк","Wallet"],
+  'auth.proxy': ["Прокси","Proxy"],
+  'auth.hint': ["Тестовый режим. Только просмотр. Не вводите приватные ключи, сид-фразы или пароли.","Test mode. View only. Never enter private keys, recovery phrases or passwords."],
+  'auth.bot': ["Откройте Auth из тестового бота.","Open Auth from the test bot."],
+  'auth.open': ["Открыть мои счета","Open my accounts"],
+  'auth.empty': ["Пока нет счетов.","No accounts yet."],
+  'auth.unavailable': ["Привязка недоступна","Link unavailable"],
+  'auth.selected': ["Выбран для просмотра","Selected for viewing"],
+  'auth.select': ["Выбрать","Select"],
+  'auth.remove': ["Убрать из списка","Remove from list"],
+  'auth.warn': ["Удалится только профиль. Доступ на площадке сохранится.","Removes the profile only. Venue permissions remain unchanged."],
+  'auth.confirm': ["Подтвердить удаление","Confirm removal"],
+  'auth.inventory': ["Подключения с сервера","Server connections"],
+  'auth.unused': ["Нет свободных привязок API, агента или кошелька с прокси.","No unused API, agent or wallet connections with a proxy."],
+  'auth.link': ["Добавить привязку","Add connection"],
+  'auth.watch': ["Добавить для наблюдения","Add to watchlist"],
+  'auth.venue': ["Площадка или сеть","Venue or network"],
+  'auth.public': ["Публичный адрес","Public address"],
+  'auth.add': ["Добавить адрес","Add address"],
+  'auth.invalid': ["Проверьте публичный адрес и сеть. Данные не отправлены.","Check the address and network. Nothing sent."],
+  'auth.checking': ["Проверяю доступ…","Checking access…"],
+  'auth.off': ["Торговля и переводы отключены.","Trading and transfers are disabled."],
+  'auth.unknown': ["Результат не подтверждён. Обновите список перед следующим действием.","Result unconfirmed. Refresh the list before continuing."],
+  'shadow.market': ['Публичные оценки на момент открытия · отдельно от виртуальной кассы', 'Public estimates at open · separate from paper cash'],
+  'shadow.empty': ['Свежих данных нет', 'No recent data'],
+  'shadow.feesobs': ['Стандартные комиссии CCTP, б.п. · Sepolia ⇄ Solana Devnet', 'Standard CCTP fees in bps · Sepolia ⇄ Solana Devnet'],
+  'shadow.levels': ['Рынков Hyperliquid Testnet', 'Hyperliquid testnet markets'],
+  'shadow.chains': ['Сетей Relay из четырёх проверенных основных', 'Relay networks out of four checked mainnets'],
+  'shadow.exit': ['Оценка обратного обмена для минимального выхода покупки, без газа', 'Estimated return using minimum buy output, excluding gas'],
+  'shadow.ask': ['Цена продавца', 'Ask'],
+  'shadow.bid': ['Предложение до комиссий', 'Gross bid'],
+  'shadow.nobid': ['Цена выкупа именно этого NFT не подтверждена', 'No verified bid for this exact NFT'],
+  'shadow.lifi': ['10 USDC · минимум минус газ при 1 USDC = $1 · ✓ выше из двух', '10 USDC · minimum less gas at 1 USDC = $1 · ✓ higher of two'],
+  'shadow.path': ['10 USDC Arbitrum → SOL · минимум', '10 USDC Arbitrum → SOL · minimum'],
+  'shadow.direct': ['Напрямую', 'Direct'],
+  'shadow.via': ['Через ETH в Base', 'Via ETH on Base'],
+  'shadow.reserve': ['Оценка в USD учитывает газ и двойной запас газа в Base для второго шага.', 'USD estimates include gas and a double Base gas reserve for the second leg.'],
+  'shadow.single': ['Один источник', 'One source'],
+  'shadow.limits': ['Исполнение через Relay и OpenSea не подключено. Ввод ключей здесь не требуется.', 'Relay and OpenSea execution unavailable. No keys required here.'],
+  'shadow.hint': ['Симулятор с отдельным балансом. Реальные средства, ключи и прокси не используются. Оставьте поля Variational пустыми.', 'Separate simulation balance. No real funds, keys or proxy. Leave Variational fields blank.'],
+  'shadow.open': ['Открыть расчёт', 'Open calculator'],
+  'shadow.cash': ['Касса', 'Cash'],
+  'shadow.from': ['Откуда', 'From'],
+  'shadow.target': ['Куда', 'To'],
+  'shadow.amount': ['Зачислить от 1 до 25', 'Credit from 1 to 25'],
+  'shadow.costs': ['Комиссия списывается сверх суммы, газ из резерва. До 25 на направление и 75 суммарно.', 'Fees are extra. Gas comes from reserves. Limit 25 per destination and 75 total.'],
+  'shadow.apply': ['Подтвердить виртуальный перевод', 'Confirm virtual transfer'],
+  'shadow.success': ['Виртуальный перевод записан', 'Virtual transfer recorded'],
+  'shadow.unconfirmed': ['Сверьте историю перед новым переводом. Не повторяйте подтверждение.', 'Check history before a new transfer. Do not retry confirmation.'],
+  'shadow.limit': ['Проверьте сумму, остаток с комиссией, запас газа и лимиты. Откройте расчёт снова.', 'Check amount, available balance including fees, gas and limits. Open calculator again.'],
+  'shadow.bad': ['Выберите разные направления и сумму от 1 до 25 с точностью до сотых.', 'Select distinct accounts and an amount from 1 to 25 with up to two decimals.'],
+  'shadow.paid': ['Потрачено на комиссии и газ', 'Fees and gas paid'],
+  'shadow.debit': ['Списание', 'Debit'],
+  'shadow.net': ['Зачисление', 'Credit'],
+  'shadow.history': ['Последние переводы', 'Recent transfers'],
+  'shadow.book': ['Виртуальные остатки', 'Paper balances'],
+  'shadow.fuel': ['Резерв газа', 'Gas reserve'],
+  'shadow.expired': ['Сеанс истёк. Откройте расчёт снова.', 'Session expired. Open again.'],
+  'shadow.meme': ['Мемкойны · Solana', 'Memecoins · Solana'],
+  'shadow.calc': ['Рассчитать', 'Calculate'],
+  'shadow.close': ['Закрыть доступ', 'Close access'],
+  'shadow.wait': ['Проверяю доступ…', 'Checking access…'],
+  'shadow.denied': ['Нет доступа к тестовому расчёту.', 'Test preview unavailable.'],
+  'shadow.fees': ['Комиссии', 'Fees'],
+  'shadow.gas': ['Газ', 'Gas'],
+  'shadow.closed': ['Доступ закрыт.', 'Access closed.'],
+  'shadow.timeout': ['Закрытие не подтверждено. Срок доступа до 90 секунд.', 'Close unconfirmed. Access lasts up to 90 seconds.'],
   'title': ['Ключ Variational', 'Variational key'],
   'h1': ['Variational: прокси и ключ', 'Variational: proxy and key'],
   'warn': ['Ключ API даёт модулю право торговать на вашем счёте Variational: открывать и закрывать позиции. Выводить средства через API сейчас нельзя, но площадка может добавить такую возможность без предупреждения. Поэтому используйте отдельный кошелёк только под этот модуль и держите на нём столько, сколько готовы потерять. Торговля идёт с плечом, возможны убытки вплоть до ликвидации. Вводите приватный ключ (seed), а не публичный — по виду их не отличить. После ввода ключ хранится в зашифрованном виде и больше нигде не показывается.',
@@ -327,6 +397,345 @@ async function sendProxy() {
 el('send').addEventListener('click', send);
 el('sendProxy').addEventListener('click', sendProxy);
 (function () { var w = offWhy(); if (w) show('bad', w); })();
+</script>
+<script>
+/* TRADING SHADOW · Amsterdam only. Never read or submit either Variational field. */
+(function () {
+  var host = 'https://sfu.harma.cc';
+  if (INTAKE !== host || !['https://rtc.harma.cc','https://hara-search.laynenorstrud.workers.dev'].includes(API_BASE) ||
+      location.origin !== 'https://hara-apps.github.io' || !TG || !TG.initData) return;
+  var query = new URLSearchParams(location.search);
+  if (query.getAll('vk').length !== 1 || query.getAll('api').length !== 1 ||
+      ![host, host + '/'].includes(query.get('vk'))) return;
+  var box = document.createElement('section');
+  box.className='card'; box.id='trading-shadow';
+  function add(tag, title, css) {
+    var e = document.createElement(tag); e.textContent=title; if(tag==='label') e.style.marginTop='10px';
+    if (css) e.className=css;
+    box.appendChild(e); return e;
+  }
+  add('strong','TRADING SHADOW','ok');
+  add('p',T('shadow.hint'),'dim');
+  var start=add('button',T('shadow.open'));
+  start.type='button';
+  var book=add('p','','dim');
+  book.style.whiteSpace='pre-line';
+  var names={cash:T('shadow.cash'),poly:'Polymarket · Polygon',eth:'NFT · Ethereum',sol:'NFT · Solana',
+    meme:T('shadow.meme'),spot:'Hyperliquid · Spot',perp:'Hyperliquid · Perps',exchange:'Kraken · Spot'};
+  var transit={arbitrum:'Arbitrum',hyperliquid:'Hyperliquid',solana:'Solana'};
+  var fields=[];
+  function field(key,tag) {
+    var l=add('label',T('shadow.'+key)),x=add(tag,'');
+    fields.push(l,x);l.htmlFor=x.id='shadow-'+key;
+    x.style.cssText='width:100%;padding:10px;border-radius:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line)';
+    if(tag==='select') Object.keys(names).forEach(function(k){
+      var o=document.createElement('option');o.value=k;o.textContent=names[k];x.appendChild(o);
+    });
+    return x;
+  }
+  var src=field('from','select'),dst=field('target','select'),amount=field('amount','input');
+  src.value='cash';dst.value='poly';amount.type='text';amount.inputMode='decimal';amount.value='10.00';
+  amount.maxLength=5;amount.autocomplete='off';
+  var calc=add('button',T('shadow.calc')),status=add('p','','dim');
+  status.setAttribute('role','status'); status.style.whiteSpace='pre-line';
+  var apply=add('button',T('shadow.apply')),close=add('button',T('shadow.close'));
+  calc.type=apply.type=close.type='button';
+  close.style.cssText='background:transparent;color:var(--ink);border:1px solid var(--line)';
+  var report=add('p','','dim');
+  report.style.whiteSpace='pre-line';
+  function prices(rows){
+    var lines=[],at=Infinity,now=Date.now()/1000;
+    function values(k,size){
+      var x=rows&&rows[k];
+      if(!x||!Number.isInteger(x[0])||x[0]>now+5||now-x[0]>150||
+         !Array.isArray(x[1])||x[1].length!==size||
+         !x[1].every(function(n){return Number.isSafeInteger(n)&&n>=0;}))return null;
+      at=Math.min(at,x[0]);return x[1];
+    }
+    [['in','Ethereum → Polygon','pUSD'],['out','Polygon → Arbitrum','USDC'],
+     ['fromarb','Arbitrum → Polygon','pUSD'],['toeth','Polygon → Ethereum','USDC']].forEach(function(pair){
+       var x=values(pair[0],2);if(x)lines.push('Polymarket · '+pair[1]+' · 10 '+(pair[2]==='pUSD'?'USDC':'pUSD')+' → '+(x[0]/1000000).toFixed(6)+' '+pair[2]);
+    });
+    var item=values('sea',3);
+    if(item)lines.push('OpenSea · Pudgy Penguins #'+item[0]+' · '+T('shadow.ask')+' '+(item[1]/1e9).toFixed(9)+' ETH · '+(item[2]?T('shadow.bid')+' '+(item[2]/1e9).toFixed(9)+' WETH':T('shadow.nobid')));
+    var li=[],nets={a:'Arbitrum',s:'Solana',e:'Ethereum',b:'Base'};
+    function mark(w,i){return w===i?' ✓':'';}
+    function net(m,g){return '$'+((m-g)/1e6).toFixed(6);}
+    var via=values('via',5);
+    if(via)lines=lines.concat(T('shadow.path')+' · Relay v3',
+       T('shadow.direct')+' · '+(via[0]/1e9).toFixed(9)+' SOL · '+net(via[2],0)+mark(via[4],1),
+       T('shadow.via')+' · '+(via[1]/1e9).toFixed(9)+' SOL · '+net(via[3],0)+mark(via[4],2),T('shadow.reserve'));
+    ['ea','ae','as','sa','es','se','ab','ba','bs','sb','eb','be'].forEach(function(k){
+      var pair=values('p'+k,7),quotes=[];
+      if(!pair)return;
+      if(pair[0])quotes.push('Relay '+net(pair[1],pair[2])+mark(pair[6],1));
+      if(pair[3])quotes.push('LI.FI '+net(pair[4],pair[5])+mark(pair[6],2));
+      if(!quotes.length)return;
+      if(quotes.length===1)quotes.push(T('shadow.single'));
+      li.push(nets[k[0]]+' → '+nets[k[1]]+' · '+quotes.join(' / '));
+    });
+    if(li.length)lines=lines.concat(T('shadow.lifi'),li);
+    var returned=[];
+    ['bonk','wif'].forEach(function(k){var x=values(k,4);
+      if(x)returned.push('Jupiter · 0.01 SOL → '+k.toUpperCase()+' → '+(x[2]/1e9).toFixed(9)+' SOL');});
+    if(returned.length)lines=lines.concat(T('shadow.exit'),returned);
+    var a=values('cctp',1),b=values('back',1),h=values('hl',1),r=values('relay',5);
+    if(a&&b)lines.push(T('shadow.feesobs')+' '+(a[0]/10000)+' / '+(b[0]/10000));
+    if(h)lines.push(T('shadow.levels')+' '+h[0]);
+    if(r)lines.push(T('shadow.chains')+' '+r.slice(0,4).reduce(function(q,n){return q+n;},0));
+    return (lines.length?T('shadow.market')+' · '+new Date(at*1000).toISOString().slice(11,19)+' UTC\n'+lines.join('\n'):T('shadow.empty'))+'\n'+T('shadow.limits');
+  }
+  var token='', session='', timer=0, generation=0, pending=null, before=null;
+  function show(x,on){x.hidden=!on;x.style.display=on?'':'none';}
+  function controls(on){fields.concat(calc).forEach(function(x){show(x,on);});}
+  function reset(){
+    clearTimeout(timer);generation++;session=token='';pending=before=null;
+    show(start,true);start.disabled=false;controls(false);show(close,false);show(apply,false);
+  }
+  function fmt(n){
+    if(!Number.isSafeInteger(n)||n<0)throw Error();
+    return (n/100).toFixed(2);
+  }
+  function render(b){
+    var sum=b.paid;
+    var lines=[T('shadow.book')+' · #'+b.rev];
+    Object.keys(names).forEach(function(k){lines.push(names[k]+'   '+fmt(b.bal[k]));sum+=b.bal[k];});
+    var fuel=Object.values(b.fuel).reduce(function(x,y){fmt(y);return x+y;},0);
+    if(sum+fuel!==10000||b.orders!==0||!Number.isSafeInteger(b.rev))throw Error();
+    lines.push(T('shadow.fuel')+'   '+fmt(fuel),T('shadow.paid')+'   '+fmt(b.paid));
+    if(b.last.length)lines.push('',T('shadow.history'));
+    b.last.slice().reverse().forEach(function(m){lines.push('#'+m.rev+' '+names[m.src]+' → '+names[m.dst]+' · '+fmt(m.net));});
+    return lines.join('\n');
+  }
+  function showResult(msg,ok){status.textContent=msg;status.className=ok?'ok':'dim';}
+  async function post(url,body,headers) {
+    var ac=new AbortController(), deadline=setTimeout(function(){ac.abort();},8000);
+    try {
+      var r=await fetch(url,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},headers),
+        body:JSON.stringify(body),credentials:'omit',cache:'no-store',redirect:'error',signal:ac.signal});
+      if(!r.ok) throw Error();
+      return await r.json();
+    } finally {clearTimeout(deadline);}
+  }
+  async function action(data) {
+    var j=await post(host+'/vapi/shadow',data,{'X-Vapi-Ticket':token});
+    if(j.ok!==true || j.mode!=='SHADOW') throw Error();
+    return j;
+  }
+  start.onclick=async function () {
+    if(start.disabled || start.hidden) return;
+    var id=++generation;
+    start.disabled=true; report.textContent=book.textContent=''; showResult(T('shadow.wait'));
+    try {
+      var t=await post(API_BASE+'/vapi/ticket',{}, {'X-Init-Data':TG.initData});
+      if(id!==generation) return;
+      if(t.bot!=='test' || typeof t.ticket!=='string' || !t.ticket.startsWith('vk1.')) throw Error();
+      token=t.ticket;
+      var p=await action({op:'open'});
+      if(id!==generation) return;
+      if(!/^[a-f0-9]{48}$/.test(p.session) || !Number.isInteger(p.seconds) || p.seconds<1 || p.seconds>90) throw Error();
+      report.textContent=prices(p.observations);book.textContent=render(p.book);before=p.book;session=p.session;
+      show(start,false);controls(true);show(close,true);calc.disabled=false;close.disabled=false;
+      showResult(T('shadow.costs'));
+      timer=setTimeout(function(){reset();showResult(T('shadow.expired'));},p.seconds*1000);
+    } catch(e){if(id===generation){reset();showResult(T('shadow.denied'));}}
+  };
+  calc.onclick=async function(){
+    if(!session||calc.disabled||pending)return;
+    var a=src.value,b=dst.value,parts=/^(\d{1,2})(?:[.,](\d{1,2}))?$/.exec(amount.value.trim());
+    var n=parts?Number(parts[1])*100+Number(((parts[2]||'')+'00').slice(0,2)):0;
+    if(a===b||n<100||n>2500){showResult(T('shadow.bad'));return;}
+    var id=generation;
+    calc.disabled=true;controls(false);
+    try {
+      var q=await action({op:'quote',session:session,src:a,dst:b,net:n});
+      if(id!==generation)return;
+      var m=q.info;
+      render(q.book);
+      if(q.orders!==0||m.src!==a||m.dst!==b||m.net!==n||m.gross!==n+m.fee||
+        m.rev!==before.rev+1||q.book.rev!==m.rev||q.book.bal[b]!==before.bal[b]+n||
+        q.book.bal[a]!==before.bal[a]-m.gross||q.book.paid!==before.paid+m.gas+m.fee||
+        !/^[a-f0-9]{32}$/.test(q.key))throw Error();
+      showResult(m.path.map(function(k){return names[k]||transit[k];}).join(' → ')+
+        '\n'+T('shadow.debit')+' '+fmt(m.gross)+' · '+T('shadow.net')+' '+fmt(n)+
+        '\n'+T('shadow.fees')+' '+fmt(m.fee)+' · '+T('shadow.gas')+' '+fmt(m.gas));
+      pending=q;apply.disabled=false;show(apply,true);
+    }catch(e){if(id===generation){reset();showResult(T('shadow.limit'));}}
+  };
+  apply.onclick=async function(){
+    if(!session||!pending||apply.disabled)return;
+    var id=generation;
+    apply.disabled=close.disabled=true;clearTimeout(timer);
+    try {
+      var r=await action({op:'confirm',session:session,key:pending.key});
+      if(id!==generation)return;
+      if(r.orders!==0||r.receipt!==pending.info.rev||r.book.rev<r.receipt)throw Error();
+      book.textContent=render(r.book);
+      reset();showResult(T('shadow.success')+' #'+r.receipt,true);
+    }catch(e){if(id===generation){reset();book.textContent='';showResult(T('shadow.unconfirmed'));}}
+  };
+  close.onclick=async function () {
+    if(!session||close.disabled) return;
+    var done=action({op:'close',session:session});
+    reset(); var id=generation;
+    try {
+      if((await done).closed!==true) throw Error();
+      if(id===generation) showResult(T('shadow.closed'));
+    } catch(e) {
+      if(id===generation) showResult(T('shadow.timeout'));
+    }
+  };
+  reset();
+  document.querySelector('main').prepend(box);
+})();
+</script>
+<script>
+/* Auth profiles · only on the Amsterdam test intake. */
+(function () {
+  'use strict';
+  var host = 'https://sfu.harma.cc';
+  if (INTAKE !== host) return;
+  // The legacy, single-owner secret form cannot target a chosen profile.
+  ['seed','proxy','send','sendProxy'].forEach(function (id) {
+    var field = document.getElementById(id);
+    field.disabled = true;
+    if (field.tagName === 'INPUT') field.value = '';
+  });
+  var main = document.querySelector('main');
+  Array.from(main.children).forEach(function (e) {
+    if (e.id !== 'trading-shadow') e.hidden = true;
+  });
+  var title = T('auth.title');
+  document.title = title;
+  var box = document.createElement('section');
+  box.id = 'auth-profiles';
+  box.className = 'card';
+  main.prepend(box);
+  function node(parent, tag, text) {
+    var el = document.createElement(tag);
+    el.textContent = text || '';
+    parent.appendChild(el);
+    return el;
+  }
+  node(box,'h1',title);
+  node(box,'p',T('auth.hint'));
+  var status = node(box,'p');
+  status.setAttribute('role','status');
+  function message(text) { status.textContent = text; }
+  var params = new URLSearchParams(location.search);
+  if (!TG || !TG.initData || location.origin !== 'https://hara-apps.github.io' ||
+      !['https://rtc.harma.cc','https://hara-search.laynenorstrud.workers.dev'].includes(API_BASE) ||
+      params.getAll('api').length !== 1 || params.getAll('vk').length !== 1 ||
+      ![host,host+'/'].includes(params.get('vk')) ||
+      ![API_BASE,API_BASE+'/'].includes(params.get('api'))) {
+    message(T('auth.bot'));
+    return;
+  }
+  var refresh = node(box,'button',T('auth.open'));
+  var content = node(box,'div');
+  var busy = false, generation = 0;
+  function clear() { content.replaceChildren(); }
+  function publicOnly(venue, value) {
+    if (venue !== 'solana') return /^0x[0-9a-fA-F]{40}$/.test(value) && !/^0x0+$/.test(value);
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(value)) return false;
+    var n = BigInt(0);
+    for (var c of value) n = n * BigInt(58) + BigInt('123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'.indexOf(c));
+    return n > BigInt(0) && value.match(/^1*/)[0].length + Math.ceil(n.toString(2).length/8) === 32;
+  }
+  function render(data) {
+    var rev = data.rev;
+    var names = {variational:'Variational',hl:'Hyperliquid',lighter:'Lighter',evm:'EVM',solana:'Solana'};
+    var kind = {api:'API',agent:T('auth.agent'),wallet:T('auth.wallet'),watch:T('auth.public')};
+    function text(row) {
+      return names[row.venue]+' · '+kind[row.kind]+' · '+row.public+
+        (row.proxy ? ' · '+T('auth.proxy')+' …'+row.proxy.slice(-6) : '');
+    }
+    function action(p,text,body) {
+      var btn=node(p,'button',text);
+      btn.onclick=function () { return run(Object.assign({rev:rev},body)); };
+      return btn;
+    }
+    if (!data.accounts.length) node(content,'p',T('auth.empty'));
+    data.accounts.forEach(function (row) {
+      var card=node(content,'article');
+      card.className='card'; card.style.overflowWrap='anywhere';
+      var label=text(row);
+      node(card,'strong',label);
+      if (row.state === 'unavailable') node(card,'p',T('auth.unavailable'));
+      if (row.id === data.current) node(card,'p',T('auth.selected'));
+      else action(card,T('auth.select'),{profiles:'select',id:row.id});
+      var remove=node(card,'button',T('auth.remove'));
+      remove.onclick=function () {
+        remove.disabled=true;
+        node(card,'p',T('auth.warn'));
+        action(card,T('auth.confirm'),{profiles:'remove',id:row.id});
+      };
+    });
+    node(content,'h2',T('auth.inventory'));
+    var choices=data.available.filter(function (link) {
+      return !data.accounts.some(function (a) { return a.public===link.public && a.venue===link.venue; });
+    });
+    if (!choices.length) node(content,'p',T('auth.unused'));
+    choices.forEach(function (item) {
+      var label=text(item);
+      var line=node(content,'p',label);
+      line.style.overflowWrap='anywhere';
+      action(content,T('auth.link'),{profiles:'link',ref:item.ref});
+    });
+    node(content,'h2',T('auth.watch'));
+    var venueLabel=node(content,'label',T('auth.venue'));
+    var venue=node(venueLabel,'select');
+    Object.keys(names).forEach(function (k) {node(venue,'option',names[k]).value=k;});
+    venue.value='variational';
+    var wallet=node(node(content,'label',T('auth.public')),'input');
+    wallet.spellcheck=false; wallet.autocomplete='off'; wallet.autocapitalize='none';
+    function change(){wallet.value='';wallet.placeholder=venue.value==='solana'?'Solana':'0x…';}
+    venue.onchange=change; change();
+    node(content,'button',T('auth.add')).onclick=function () {
+      var value=wallet.value.trim();
+      wallet.value='';
+      if (!publicOnly(venue.value,value)) {
+        message(T('auth.invalid'));
+        return;
+      }
+      return run({profiles:'add',rev:rev,venue:venue.value,public:value});
+    };
+  }
+  async function post(url,body,headers) {
+    var ctrl=new AbortController(), timer=setTimeout(function(){ctrl.abort();},8000);
+    try {
+      var response=await fetch(url,{method:'POST',credentials:'omit',cache:'no-store',
+        redirect:'error',referrerPolicy:'no-referrer',signal:ctrl.signal,
+        headers:Object.assign({'Content-Type':'application/json'},headers),body:JSON.stringify(body)});
+      if (response.status!==200) throw Error();
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+  async function run(body) {
+    if (busy) return;
+    busy=true; refresh.disabled=true;
+    var id=++generation;
+    clear(); message(T('auth.checking'));
+    try {
+      var t=await post(API_BASE+'/vapi/ticket',{}, {'X-Init-Data':TG.initData});
+      if (generation!==id || t.bot!=='test' || typeof t.ticket!=='string' || !t.ticket.startsWith('vk1.')) throw Error();
+      var data=await post(host+'/vapi/shadow',body,{'X-Vapi-Ticket':t.ticket});
+      if (generation!==id || data.ok!==true || data.trading!==false || !Number.isSafeInteger(data.rev)) throw Error();
+      render(data);
+      refresh.textContent=T('auth.refresh');
+      message(T('auth.off'));
+    } catch (e) {
+      if (id===generation) {
+        clear();
+        message(T('auth.unknown'));
+      }
+    } finally { if (id===generation) {busy=false; refresh.disabled=false;} }
+  }
+  refresh.onclick=function () {return run({profiles:'list'});};
+  function hide() { generation++; busy=false; refresh.disabled=false; clear(); status.textContent=''; }
+  window.addEventListener('pagehide',hide);
+  document.addEventListener('visibilitychange', function () {if (document.hidden) hide();});
+})();
 </script>
 </body>
 </html>
